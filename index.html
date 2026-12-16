@@ -66,7 +66,7 @@ function page(p){
   <div class="box"><b>Проверьте себя</b><div id="quiz"></div></div>
  </div><div>
   <div class="box"><div class="tabs"><button class="on" data-t="s">Главное</button><button data-t="m">Подробнее</button></div><div id="txt">${p.short}</div></div>
-  <div class="box"><b>QR-код этой страницы</b><p class="hint">Распечатайте и разместите рядом с препаратом.</p><div id="qr"></div></div>
+  <div class="box" hidden><b>QR-код этой страницы</b><p class="hint">Распечатайте и разместите рядом с препаратом.</p><div id="qr"></div></div>
  </div></div>`;
  const mv=document.getElementById("mv"),show=i=>{document.querySelectorAll(".ann button").forEach(x=>x.classList.toggle("on",+x.dataset.i===i));const a=p.ann[i];document.getElementById("annText").innerHTML=`<b>${a[0]}</b> <span class="lat">${a[1]}</span><br>${a[2]}`};
  document.querySelectorAll(".ann button").forEach(b=>b.onclick=()=>show(+b.dataset.i));
