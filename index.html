@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Музей кафедры анатомии</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1d2330;--mut:#5b6475;--ac:#9b2c2c;--ln:#ddd8cc;--ok:#2f7a4b}
+@media(prefers-color-scheme:dark){:root{--bg:#15171c;--card:#1f232b;--tx:#eceae4;--mut:#a3aab8;--ac:#e08a8a;--ln:#343a46;--ok:#6fcf97}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:28px 20px 12px;max-width:960px;margin:0 auto}
+h1{font-family:Georgia,serif;font-size:1.8rem;margin:0 0 4px}
+header p,.hint{color:var(--mut);margin:0;font-size:.9rem}
+main{max-width:960px;margin:0 auto;padding:12px 20px 48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px;text-decoration:none;color:inherit;display:block}
+.card:hover{border-color:var(--ac)}.card h3{margin:4px 0}.lat{font-style:italic;color:var(--mut)}
+a.back{color:var(--ac);text-decoration:none;display:inline-block;margin:6px 0 12px}
+.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:18px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px;margin-bottom:14px}
+model-viewer{width:100%;height:420px;background:var(--bg);border-radius:10px;border:1px solid var(--ln);--poster-color:transparent}
+.hs{width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:var(--ac);color:#fff;font-weight:700;cursor:pointer}
+.ann{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.ann button,.tabs button,.opt{font:inherit;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 12px;cursor:pointer}
+.ann button.on,.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0}
+.opt.ok{border-color:var(--ok);color:var(--ok)}.opt.bad{border-color:var(--ac);color:var(--ac)}
+#annText{min-height:3em;margin-top:10px}
+#qr{background:#fff;padding:8px;display:inline-block;border-radius:8px}
+#edit{font-family:monospace;font-size:.85rem;background:var(--bg);padding:8px;border-radius:8px;margin-top:8px;word-break:break-all}
+footer{max-width:960px;margin:0 auto;padding:0 20px 30px;color:var(--mut);font-size:.82rem}
+</style>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<header>
+<h1 id="siteTitle">Музей кафедры анатомии</h1>
+<p>Цифровой каталог препаратов: смотрите в 3D, читайте подписи, проверяйте себя</p>
+</header>
+<main id="app"></main>
+<footer id="foot"></footer>
+<script src="data.js"></script>
+<script>
+const app=document.getElementById("app");
+document.getElementById("foot").textContent=SITE.footer||"";
+document.getElementById("siteTitle").textContent=SITE.title||"Музей";
+document.title=SITE.title||"Музей";
+function route(){const id=location.hash.slice(1),p=P.find(x=>x.id===id);p?page(p):home();window.scrollTo(0,0)}
+function home(){
+ app.innerHTML='<div class="grid">'+P.map(p=>`<a class="card" href="#${p.id}"><small class="hint">№ ${p.inv} · ${p.sec}</small><h3>${p.ru}</h3><div class="lat">${p.la}</div><p>${p.short}</p></a>`).join("")+"</div>";
+}
+function page(p){
+ const hs=p.ann.map((a,i)=>a[3]?`<button class="hs" slot="hotspot-${i}" data-position="${a[3].pos}" data-normal="${a[3].norm||"0 1 0"}" data-i="${i}">${i+1}</button>`:"").join("");
+ app.innerHTML=`<a class="back" href="#">← Все препараты</a>
+ <h2 style="font-family:Georgia,serif;margin:0">${p.ru} <span class="lat">· ${p.la}</span></h2><p class="hint">Инв. № ${p.inv} · ${p.sec}</p>
+ <div class="cols"><div>
+  <div class="box"><model-viewer id="mv" src="${p.model}" alt="${p.ru}" camera-controls auto-rotate ar shadow-intensity="1">${hs}</model-viewer>
+  <p class="hint" id="mvmsg">Тяните, чтобы повернуть; два пальца или колесо — приблизить.</p>
+  <ul class="ann">${p.ann.map((a,i)=>`<li><button data-i="${i}">${a[0]}</button></li>`).join("")}</ul>
+  <div id="annText" class="hint">Выберите структуру, чтобы увидеть подпись.</div>
+  <div id="edit" hidden></div></div>
+  <div class="box"><b>Проверьте себя</b><div id="quiz"></div></div>
+ </div><div>
+  <div class="box"><div class="tabs"><button class="on" data-t="s">Главное</button><button data-t="m">Подробнее</button></div><div id="txt">${p.short}</div></div>
+  <div class="box"><b>QR-код этой страницы</b><p class="hint">Распечатайте и разместите рядом с препаратом.</p><div id="qr"></div></div>
+ </div></div>`;
+ const mv=document.getElementById("mv"),show=i=>{document.querySelectorAll(".ann button").forEach(x=>x.classList.toggle("on",+x.dataset.i===i));const a=p.ann[i];document.getElementById("annText").innerHTML=`<b>${a[0]}</b> <span class="lat">${a[1]}</span><br>${a[2]}`};
+ document.querySelectorAll(".ann button").forEach(b=>b.onclick=()=>show(+b.dataset.i));
+ mv.querySelectorAll(".hs").forEach(b=>b.onclick=()=>show(+b.dataset.i));
+ mv.addEventListener("error",()=>{document.getElementById("mvmsg").textContent="Файл модели не найден: "+p.model+". Положите его в папку models."});
+ if(location.search.includes("edit")){const o=document.getElementById("edit");o.hidden=false;o.textContent="Режим разметки: нажмите на модель, чтобы получить координаты.";
+  mv.addEventListener("click",e=>{const r=mv.positionAndNormalFromPoint(e.clientX,e.clientY);if(r)o.textContent=`{pos:"${r.position}", norm:"${r.normal}"}`})}
+ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");document.getElementById("txt").textContent=b.dataset.t=="s"?p.short:p.more});
+ const qz=document.getElementById("quiz");
+ qz.innerHTML=p.q.map((q,i)=>`<p>${q[0]}</p>`+q[1].map((o,j)=>`<button class="opt" data-q="${i}" data-j="${j}">${o}</button>`).join("")).join("");
+ qz.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const q=p.q[b.dataset.q];qz.querySelectorAll(`[data-q="${b.dataset.q}"]`).forEach(x=>x.disabled=true);b.classList.add(+b.dataset.j===q[2]?"ok":"bad");if(+b.dataset.j!==q[2])qz.querySelector(`[data-q="${b.dataset.q}"][data-j="${q[2]}"]`).classList.add("ok")});
+ const url=SITE.shortBase?SITE.shortBase+p.id:location.origin+location.pathname+"#"+p.id;
+ try{new QRCode(document.getElementById("qr"),{text:url,width:150,height:150})}catch(e){document.getElementById("qr").textContent=url}
+}
+addEventListener("hashchange",route);route();
+</script>
+</body>
+</html>
