@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Музей кафедры анатомии УлГУ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#eaf2fb;--card:#fff;--tx:#1d2330;--mut:#5b6475;--ac:#9b2c2c;--ln:#ddd8cc;--ok:#2f7a4b}
+@media(prefers-color-scheme:dark){:root{--bg:#15171c;--card:#1f232b;--tx:#eceae4;--mut:#a3aab8;--ac:#e08a8a;--ln:#343a46;--ok:#6fcf97}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:28px 20px 12px;max-width:960px;margin:0 auto}
+h1{font-family:Georgia,serif;font-size:1.8rem;margin:0 0 4px}
+header p,.hint{color:var(--mut);margin:0;font-size:.9rem}
+main{max-width:960px;margin:0 auto;padding:12px 20px 48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px;text-decoration:none;color:inherit;display:block}
+.card:hover{border-color:var(--ac)}.card h3{margin:4px 0}.lat{font-style:italic;color:var(--mut)}
+a.back{color:var(--ac);text-decoration:none;display:inline-block;margin:6px 0 12px}
+.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:18px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px;margin-bottom:14px}
+model-viewer{width:100%;height:420px;background:var(--bg);border-radius:10px;border:1px solid var(--ln);--poster-color:transparent}
+.model-empty{min-height:180px;display:grid;place-items:center;padding:24px;text-align:center;border:1px dashed var(--ln);border-radius:10px;color:var(--mut);background:var(--bg)}
+.hs{width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:var(--ac);color:#fff;font-weight:700;cursor:pointer}
+.ann{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.ann button,.tabs button,.opt{font:inherit;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 12px;cursor:pointer}
+.ann button.on,.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0}
+.opt.ok{border-color:var(--ok);color:var(--ok)}.opt.bad{border-color:var(--ac);color:var(--ac)}
+#annText{min-height:3em;margin-top:10px}
+#qr{background:#fff;padding:8px;display:inline-block;border-radius:8px}
+#edit{font-family:monospace;font-size:.85rem;background:var(--bg);padding:8px;border-radius:8px;margin-top:8px;word-break:break-all}
+footer{max-width:960px;margin:0 auto;padding:0 20px 30px;color:var(--mut);font-size:.82rem}
+</style>
+<script type="module" src="vendor/model-viewer.min.js"></script>
+<script src="vendor/qrcode.min.js"></script>
+</head>
+<body>
+<header>
+<h1 id="siteTitle">Музей кафедры анатомии</h1>
+<p>Цифровой каталог препаратов: смотрите в 3D, читайте подписи, проверяйте себя</p>
+</header>
+<main id="app"></main>
+<footer id="foot"></footer>
+<script src="data.js?v=2"></script>
+<script>
+(() => {
+"use strict";
+const app=document.getElementById("app");
+if(typeof SITE==="undefined" || typeof P==="undefined" || !Array.isArray(P)){
+ app.textContent="Не удалось загрузить каталог. Проверьте файл data.js и обновите страницу.";
+ return;
+}
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("foot").textContent=SITE.footer||"";
+document.getElementById("siteTitle").textContent=SITE.title||"Музей";
+document.title=SITE.title||"Музей";
+function route(){
+ const id=location.hash.slice(1),p=P.find(x=>x.id===id);
+ p?page(p):home();window.scrollTo(0,0);
+}
+function home(){
+ app.innerHTML='<div class="grid">'+P.map(p=>`<a class="card" href="#${esc(p.id)}"><small class="hint">№ ${esc(p.inv)} · ${esc(p.sec)}</small><h3>${esc(p.ru)}</h3><div class="lat">${esc(p.la)}</div><p>${esc(p.short)}</p></a>`).join("")+"</div>";
+}
+function page(p){
+ const annotations=Array.isArray(p.ann)?p.ann:[];
+ const questions=Array.isArray(p.q)?p.q:[];
+ const hs=annotations.map((a,i)=>a[3]?.pos?`<button class="hs" type="button" slot="hotspot-${i}" data-position="${esc(a[3].pos)}" data-normal="${esc(a[3].norm||"0 1 0")}" data-i="${i}" aria-label="${esc(a[0])}">${i+1}</button>`:"").join("");
+ const viewer=p.model?`<model-viewer id="mv" src="${esc(p.model)}" alt="${esc(p.ru)}" camera-controls auto-rotate ar shadow-intensity="1" loading="eager">${hs}</model-viewer>
+ <p class="hint" id="mvmsg" role="status">Загрузка 3D-модели…</p>`:`<div class="model-empty">3D-модель пока не загружена. Описание и тест доступны ниже.</div>`;
+ app.innerHTML=`<a class="back" href="#">← Все препараты</a>
+ <h2 style="font-family:Georgia,serif;margin:0">${esc(p.ru)} <span class="lat">· ${esc(p.la)}</span></h2><p class="hint">Инв. № ${esc(p.inv)} · ${esc(p.sec)}</p>
+ <div class="cols"><div>
+  <div class="box">${viewer}
+  <ul class="ann">${annotations.map((a,i)=>`<li><button type="button" data-i="${i}">${esc(a[0])}</button></li>`).join("")}</ul>
+  <div id="annText" class="hint">Выберите структуру, чтобы увидеть подпись.</div>
+  <div id="edit" hidden></div></div>
+  <div class="box"><b>Проверьте себя</b><div id="quiz"></div></div>
+ </div><div>
+  <div class="box"><div class="tabs"><button type="button" class="on" data-t="s">Главное</button><button type="button" data-t="m">Подробнее</button></div><div id="txt">${esc(p.short)}</div></div>
+  <div class="box" hidden><b>QR-код этой страницы</b><p class="hint">Распечатайте и разместите рядом с препаратом.</p><div id="qr"></div></div>
+ </div></div>`;
+ const mv=document.getElementById("mv");
+ const show=i=>{
+  const a=annotations[i];if(!a)return;
+  document.querySelectorAll(".ann button").forEach(x=>x.classList.toggle("on",+x.dataset.i===i));
+  document.getElementById("annText").innerHTML=`<b>${esc(a[0])}</b> <span class="lat">${esc(a[1])}</span><br>${esc(a[2])}`;
+ };
+ document.querySelectorAll(".ann button").forEach(b=>b.onclick=()=>show(+b.dataset.i));
+ if(mv){
+  const msg=document.getElementById("mvmsg");
+  mv.querySelectorAll(".hs").forEach(b=>b.onclick=()=>show(+b.dataset.i));
+  mv.addEventListener("load",()=>{msg.textContent="Тяните, чтобы повернуть; два пальца или колесо — приблизить."});
+  mv.addEventListener("error",()=>{msg.textContent=location.protocol==="file:"?"Откройте каталог через локальный HTTP-сервер (см. README.md).":"Не удалось загрузить 3D-модель: "+p.model+". Проверьте файл и его путь."});
+  if(location.protocol==="file:")msg.textContent="Для загрузки 3D-модели откройте каталог через HTTP-сервер (см. README.md).";
+  setTimeout(()=>{if(mv.isConnected&&!customElements.get("model-viewer"))msg.textContent="Не удалось запустить 3D-просмотрщик. Проверьте запуск сайта через HTTP и наличие папки vendor."},7000);
+  if(new URLSearchParams(location.search).has("edit")){
+   const o=document.getElementById("edit");o.hidden=false;o.textContent="Режим разметки: нажмите на модель, чтобы получить координаты.";
+   mv.addEventListener("click",e=>{if(typeof mv.positionAndNormalFromPoint!=="function")return;const r=mv.positionAndNormalFromPoint(e.clientX,e.clientY);if(r)o.textContent=`{pos:"${r.position}", norm:"${r.normal}"}`});
+  }
+ }
+ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");document.getElementById("txt").textContent=b.dataset.t==="s"?p.short:p.more;
+ });
+ const qz=document.getElementById("quiz");
+ qz.innerHTML=questions.map((q,i)=>`<p>${esc(q[0])}</p>`+q[1].map((o,j)=>`<button type="button" class="opt" data-q="${i}" data-j="${j}">${esc(o)}</button>`).join("")).join("");
+ qz.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+  const q=questions[+b.dataset.q];const correct=+b.dataset.j===q[2];
+  qz.querySelectorAll(`[data-q="${b.dataset.q}"]`).forEach(x=>x.disabled=true);
+  b.classList.add(correct?"ok":"bad");
+  if(!correct)qz.querySelector(`[data-q="${b.dataset.q}"][data-j="${q[2]}"]`)?.classList.add("ok");
+ });
+ const url=SITE.shortBase?SITE.shortBase+p.id:location.origin+location.pathname+"#"+p.id;
+ const qr=document.getElementById("qr");
+ try{if(typeof QRCode!=="function")throw Error("QR unavailable");new QRCode(qr,{text:url,width:150,height:150})}catch(e){qr.textContent=url}
+}
+addEventListener("hashchange",route);route();
+})();
+</script>
+</body>
+</html>
